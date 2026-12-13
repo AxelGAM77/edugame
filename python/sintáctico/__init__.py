@@ -7,8 +7,8 @@ errores sintácticos en la tabla de errores compartida.
 
 from typing import List, Tuple
 
-from edulex import Tokenizador, tabla_errores
-from edulex.error_info import ErrorInfo
+from léxico import Tokenizador, tabla_errores
+from léxico.error_info import ErrorInfo
 
 from .nodo_ast import NodoAST
 from .parser import ParserSintactico

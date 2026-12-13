@@ -9,6 +9,11 @@ Características del lenguaje:
     MAYÚSCULAS).
   * Identificadores solo ASCII: [a-zA-Z_][a-zA-Z0-9_]*. El carácter ``_`` por
     sí solo no es un identificador válido.
+  * Un identificador que está a una edición de una palabra reservada (por
+    ejemplo ``PERSONAJ`` en vez de ``PERSONAJE``) genera un error léxico con
+    sugerencia, pero se emite como IDENTIFICADOR para que la fase sintáctica
+    también lo diagnostique cuando aparece donde se esperaba una palabra
+    reservada.
   * Números enteros y decimales (dígito+ [ "." dígito+ ]). Un número seguido
     inmediatamente por un identificador (p. ej. ``1e5``, ``123abc``) es un
     error léxico.
@@ -347,6 +352,19 @@ class Tokenizador:
         if tipo is not None:
             self.tokens.append(Token(tipo, palabra, fila_inicio, col_inicio))
         else:
+            # Un identificador que está a una edición de una palabra reservada
+            # se diagnostica también en la fase léxica (con sugerencia). El
+            # token sigue siendo IDENTIFICADOR para que la fase sintáctica
+            # pueda reportar además el error de estructura correspondiente.
+            sugerida = tabla_errores.buscar_reservada_mal_escrita(palabra)
+            if sugerida is not None:
+                tabla_errores.agregar_error(
+                    TipoError.LEXICO,
+                    f"Posible palabra reservada mal escrita: '{palabra}'",
+                    fila_inicio,
+                    col_inicio,
+                    sugerencia=f"¿Quisiste decir '{sugerida}'?",
+                )
             # Identificador: se conserva el caso original.
             self.tokens.append(
                 Token(TipoToken.IDENTIFICADOR, palabra, fila_inicio, col_inicio)

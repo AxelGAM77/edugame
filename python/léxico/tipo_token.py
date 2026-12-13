@@ -4,9 +4,6 @@ Refleja el inventario de tokens de la especificación (Fase 2 del documento
 EduGame): palabras reservadas, identificadores, literales, operadores,
 delimitadores y tokens especiales.
 
-Actualización: las teclas se representan con el token literal ``TECLA``
-(``$A``, ``$DERECHA``, ...) y la antigua palabra reservada ``TECLA`` ya no
-forma parte del inventario.
 """
 
 from enum import Enum
@@ -20,6 +17,7 @@ class TipoToken(Enum):
     KW_BUCLE = "KW_BUCLE"
     KW_DIBUJAR = "KW_DIBUJAR"
     KW_SI = "KW_SI"
+    
     KW_SINO = "KW_SINO"
     KW_REPETIR = "KW_REPETIR"
     KW_MIENTRAS = "KW_MIENTRAS"

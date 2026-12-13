@@ -10,7 +10,7 @@ def main() -> None:
             "    sudo apt install python3-tk"
         ) from ex
 
-    from edulex.interfaz import InterfazAnalizador
+    from léxico.interfaz import InterfazAnalizador
 
     root = tk.Tk()
     InterfazAnalizador(root)

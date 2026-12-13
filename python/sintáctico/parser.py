@@ -113,11 +113,11 @@ Notas:
 
 from typing import List, Optional
 
-from edulex import tabla_errores
-from edulex.error_info import TipoError
-from edulex.tabla_simbolos import PALABRAS_RESERVADAS
-from edulex.tipo_token import TipoToken
-from edulex.token import Token
+from léxico import tabla_errores
+from léxico.error_info import TipoError
+from léxico.tabla_simbolos import PALABRAS_RESERVADAS
+from léxico.tipo_token import TipoToken
+from léxico.token import Token
 
 from .nodo_ast import NodoAST
 
@@ -193,7 +193,7 @@ class ParserSintactico:
     """Analizador sintáctico por descenso recursivo.
 
     Recibe la secuencia de tokens producida por el analizador léxico
-    (:class:`edulex.Tokenizador`) y construye el árbol de sintaxis.
+    (:class:`léxico.Tokenizador`) y construye el árbol de sintaxis.
     """
 
     def __init__(self, tokens: List[Token]):
@@ -377,6 +377,15 @@ class ParserSintactico:
             and tok.lexema.upper() in PALABRAS_RESERVADAS
         )
 
+    @staticmethod
+    def _es_reservada_mal_escrita(tok: Token) -> bool:
+        """True si el token parece una palabra reservada mal escrita (p. ej.
+        ``PERSONAJ`` en vez de ``PERSONAJE``)."""
+        return (
+            tok.tipo == TipoToken.IDENTIFICADOR
+            and tabla_errores.buscar_reservada_mal_escrita(tok.lexema) is not None
+        )
+
     # ==================== PROGRAMA ====================
 
     def _parsear_programa(self) -> NodoAST:
@@ -407,6 +416,10 @@ class ParserSintactico:
                 # La ubicación de un evento es una restricción semántica, no
                 # sintáctica: aquí también se acepta.
                 programa.agregar_hijo(self._parsear_evento())
+            elif self._actual().tipo == TipoToken.PUNTO_COMA and self._recuperado:
+                # Terminador de la declaración defectuosa ya diagnosticada:
+                # se consume sin repetir el error.
+                self._consumir()
             else:
                 self._error_y_avanzar(
                     f"Se esperaba una declaración, una variable o 'ESCENA', se encontró '{self._actual().lexema}'"
@@ -433,6 +446,10 @@ class ParserSintactico:
         bloques_vistos = set()
         while self._actual().tipo not in (TipoToken.KW_FIN, TipoToken.EOF):
             tok = self._actual()
+            if tok.tipo == TipoToken.PUNTO_COMA and self._recuperado:
+                # Terminador de la declaración defectuosa ya diagnosticada.
+                self._consumir()
+                continue
             if tok.tipo in (TipoToken.KW_INICIAR, TipoToken.KW_BUCLE, TipoToken.KW_DIBUJAR):
                 if tok.tipo in bloques_vistos:
                     tabla_errores.agregar_error(
@@ -605,6 +622,11 @@ class ParserSintactico:
         if tok.tipo in (TipoToken.KW_NUMERO, TipoToken.KW_TEXTO):
             return self._parsear_declaracion_variable()
         if tok.tipo == TipoToken.IDENTIFICADOR:
+            if self._es_reservada_mal_escrita(tok):
+                self._error_y_avanzar(
+                    f"Palabra reservada mal escrita: '{tok.lexema}'", tok
+                )
+                return NodoAST("Error")
             return self._parsear_asignacion()
         if tok.tipo == TipoToken.KW_MOVER:
             return self._parsear_mover()

@@ -41,6 +41,64 @@ def buscar_sugerencia(palabra: str) -> Optional[str]:
     return mejor
 
 
+def buscar_reservada_mal_escrita(
+    palabra: str, distancia_maxima: int = 1
+) -> Optional[str]:
+    """Devuelve la palabra reservada más cercana si `palabra` parece una
+    palabra reservada mal escrita.
+
+    Solo se consideran candidatas las palabras reservadas de cuatro o más
+    letras y los lexemas sin dígitos, para no confundir identificadores
+    legítimos como ``TEXTO1`` con la palabra reservada ``TEXTO``. Tampoco se
+    marcan los identificadores que solo difieren de una palabra reservada en
+    las mayúsculas (``juego``, ``Juego``): la especificación los considera
+    identificadores válidos.
+
+    Para limitar los falsos positivos se exige además que el lexema esté
+    escrito totalmente en MAYÚSCULAS o que sea un truncamiento de la palabra
+    reservada (``PERSONAJ``, ``personaj``, ``ESCEN``).
+    """
+    if len(palabra) < 4 or any(caracter.isdigit() for caracter in palabra):
+        return None
+
+    normalizada = palabra.upper()
+    if normalizada in tabla_simbolos.PALABRAS_RESERVADAS:
+        return None
+
+    # Para reducir falsos positivos solo se marcan:
+    #   * identificadores escritos completamente en MAYÚSCULAS (el estilo de
+    #     las palabras reservadas), o
+    #   * truncamientos de una palabra reservada (``personaj``, ``escen``).
+    # Así no se confunden identificadores habituales en minúsculas como
+    # ``algo`` (a una edición de ``ALTO``) con una errata.
+    es_mayusculas = palabra == palabra.upper()
+    es_truncamiento = any(
+        lexema.startswith(normalizada) and len(normalizada) < len(lexema)
+        for lexema in tabla_simbolos.PALABRAS_RESERVADAS
+        if len(lexema) >= 4
+    )
+    if not (es_mayusculas or es_truncamiento):
+        return None
+
+    mejor: Optional[str] = None
+    mejor_distancia = distancia_maxima + 1
+
+    for lexema in tabla_simbolos.PALABRAS_RESERVADAS:
+        if len(lexema) < 4:
+            continue
+        # Un identificador que empieza por la palabra reservada es una
+        # extensión legítima (plurales como SONIDOS o PERSONAJES), no una
+        # errata de la palabra reservada.
+        if normalizada.startswith(lexema):
+            continue
+        dist = levenshtein(normalizada, lexema)
+        if dist <= distancia_maxima and dist < mejor_distancia:
+            mejor_distancia = dist
+            mejor = lexema
+
+    return mejor
+
+
 # ==================== DISTANCIA DE LEVENSHTEIN ====================
 
 def levenshtein(s1: str, s2: str) -> int:

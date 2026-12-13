@@ -16,7 +16,7 @@ from .tabla_simbolos import (
 from .tipo_token import TipoToken
 from .tokenizador import Tokenizador
 
-from edusyn import ParserSintactico
+from sintáctico import ParserSintactico
 
 # Ejemplo de código fuente en la sintaxis actualizada de EduGame.
 CODIGO_EJEMPLO = (

@@ -3,6 +3,7 @@
 from .error_info import ErrorInfo, TipoError
 from .tabla_errores import (
     agregar_error,
+    buscar_reservada_mal_escrita,
     buscar_sugerencia,
     cantidad_advertencias,
     cantidad_errores,
@@ -51,6 +52,7 @@ __all__ = [
     "cantidad_advertencias",
     "tiene_errores",
     "buscar_sugerencia",
+    "buscar_reservada_mal_escrita",
     "es_tipo_dato",
     "es_apertura_bloque",
     "es_tecla_valida",
